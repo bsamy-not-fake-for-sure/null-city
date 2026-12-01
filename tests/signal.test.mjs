@@ -1,3 +1,4 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,restoreState} from '../src/simulator.mjs';
@@ -7,7 +8,7 @@ test('legacy saves retain campaign, appearance, interiors and choices while rece
 test('visual settings survive reload and reject invalid values',()=>{const s=restoreState({...freshState(),settings:{quality:'low',rain:false,scanlines:true,grain:true,ambientVolume:500,effectsVolume:-1}});assert.equal(s.settings.quality,'low');assert.equal(s.settings.rain,false);assert.equal(s.settings.ambientVolume,100);assert.equal(s.settings.effectsVolume,0);assert.equal(restoreState({...s,settings:{quality:'invalid'}}).settings.quality,'balanced');});
 const c2d=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const ctx=vm.createContext({console,ImageData:class{},document:{createElement:()=>({width:0,height:0,getContext:()=>c2d})}});
-for(const f of ['campaign.js','engine.js','art.js','characters.js','noir-art.js','places.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
+for(const f of ['campaign.js',...ENGINE_FILES,'art.js','characters.js','noir-art.js','places.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
 test('new modular art preserves navigation and keeps source sprites at exact two-to-one world scale',()=>{
  vm.runInContext('buildTiles();buildBuildings();buildProps();buildChars();buildVehicles();globalThis.w=makeWorld("streets");globalThis.before=Array.from(w.solid);bakeStatic(w);attachVenueDoors(w);refreshDetailedCharacters("default",{});globalThis.after=Array.from(w.solid);globalThis.sprite=S("player_walk_down");globalThis.idle=S("player_idle_down");',ctx);
  assert.deepEqual(ctx.before,ctx.after);assert.equal(ctx.sprite.fw,32);assert.equal(ctx.sprite.fh,48);assert.equal(ctx.sprite.frames,6);assert.equal(ctx.idle.frames,4);

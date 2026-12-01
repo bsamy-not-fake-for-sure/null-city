@@ -1,10 +1,11 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 const fake2d=new Proxy({}, {get:(o,k)=>o[k]??(()=>{})});
 const context=vm.createContext({console,ImageData:class{},document:{createElement:()=>({getContext:()=>fake2d})}});
-for(const f of ['campaign.js','engine.js','art.js']) vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),context);
+for(const f of ['campaign.js',...ENGINE_FILES,'art.js']) vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),context);
 vm.runInContext('buildTiles();buildBuildings();buildProps();buildChars();buildVehicles();globalThis.city=makeWorld("streets");',context);
 test('building art is rendered in Canvas code without facade images',()=>{
  const renderer=readFileSync(new URL('../src/noir-art.js',import.meta.url),'utf8');

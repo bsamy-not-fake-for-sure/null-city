@@ -158,6 +158,6 @@ Roles required by the subject (PDF p. 5) are assigned and recorded in the README
 | `bsamy` | Frontend Developer, UI/UX & i18n | User interaction, Three languages, Customization, Gamification (5) |
 
 Rebalanced the same day by code volume to study: `yemirosh` also owns the single-player story
-(`src/engine.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`, not a counted module) and
+(`src/engine-*.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`, not a counted module) and
 Advanced search moved from `bsamy` to `mpeskov`. `Lz123` in the Git history is `yemirosh`. Still open: bsamy has no commit, and the README
 `TODO` contribution entries for yemirosh and bsamy must be filled with real work.

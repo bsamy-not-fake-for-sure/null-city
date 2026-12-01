@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 let html=await read('index.html');
 let css=(await Promise.all(['src/style.css','src/signal.css','src/opening-cover.css','src/i18n.css'].map(read))).join('\n');
-const names=['i18n-catalog','i18n','opening-cover','campaign','engine','art','characters','noir-art','signal-ui','places','capital','menu','object-assets','terrain-assets','city-meta','building-assets','city-meta2','city-meta3','pack2-assets','walkcycle-assets'];
+const names=['i18n-catalog','i18n','opening-cover','campaign','engine-sprites','engine-tiles','engine-buildings','engine-props','engine-characters','engine-vehicles','engine-world','engine-render','engine-game','art','characters','noir-art','signal-ui','places','capital','menu','object-assets','terrain-assets','city-meta','building-assets','city-meta2','city-meta3','pack2-assets','walkcycle-assets'];
 const scripts=await Promise.all(names.map(n=>read('src/'+n+'.js')));
 for(const name of ['tape-room.png','portraits.png','opening-cover.png']){const path='assets/signal-lost/'+name,data='data:image/png;base64,'+(await readFile(new URL('../'+path,import.meta.url))).toString('base64');css=css.replaceAll('../'+path,data);for(let i=0;i<scripts.length;i++)scripts[i]=scripts[i].replaceAll(path,data);}
 const objectPath='assets/objects/midnight-ramen.png',objectData='data:image/png;base64,'+(await readFile(new URL('../'+objectPath,import.meta.url))).toString('base64');for(let i=0;i<scripts.length;i++)scripts[i]=scripts[i].replaceAll(objectPath,objectData);

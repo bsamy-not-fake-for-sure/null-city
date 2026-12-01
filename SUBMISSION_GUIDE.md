@@ -133,22 +133,22 @@ NULL CITY HTTPS ready on 0.0.0.0:8443
 
 | Категория | Модуль | Тип | Баллы | Файлы реализации |
 |---|---|:---:|:---:|---|
-| **Web** | Real-time features (SSE / Server-Sent Events) | Major | 2 | `server/app.py`, `src/hub.js` |
-| **Web** | User interaction (чат, профили, друзья) | Major | 2 | `server/app.py`, `src/hub.js`, `hub.html` |
-| **User Management** | Standard user management (аватары, профили, онлайн) | Major | 2 | `server/app.py`, `src/hub.js` |
-| **Gaming** | Complete web game (2–4 player duel arena) | Major | 2 | `server/app.py`, `src/hub.js`, `server/questions.json` |
-| **Gaming** | Remote players (игра между устройствами, переподключение) | Major | 2 | `server/app.py`, `src/hub.js`, `scripts/generate_cert.py` |
-| **Gaming** | Multiplayer 3+ (комнаты на 3–4 участника) | Major | 2 | `server/app.py`, `src/hub.js` |
+| **Web** | Real-time features (SSE / Server-Sent Events) | Major | 2 | `server/app.py`, `server/core.py`, `src/hub.js` |
+| **Web** | User interaction (чат, профили, друзья) | Major | 2 | `server/social.py`, `server/users.py`, `src/hub.js`, `hub.html` |
+| **User Management** | Standard user management (аватары, профили, онлайн) | Major | 2 | `server/users.py`, `server/auth.py`, `src/hub.js` |
+| **Gaming** | Complete web game (2–4 player duel arena) | Major | 2 | `server/arena.py`, `src/hub.js`, `server/questions.json` |
+| **Gaming** | Remote players (игра между устройствами, переподключение) | Major | 2 | `server/arena.py`, `src/hub.js`, `scripts/generate_cert.py` |
+| **Gaming** | Multiplayer 3+ (комнаты на 3–4 участника) | Major | 2 | `server/arena.py`, `src/hub.js` |
 | **Accessibility** | 3 UI languages (Русский, English, Español) | Minor | 1 | `src/i18n.js`, `src/i18n-catalog.js`, `locales/` |
 | **Devops** | Health check, status page & automated backups | Minor | 1 | `status.html`, `server/recovery.py`, `src/status.js` |
-| **User Management** | Game statistics & match history | Minor | 1 | `server/app.py`, `src/hub.js` |
-| **Gaming** | Game customization (темы, таймеры 15–60с, способность «Импульс») | Minor | 1 | `server/app.py`, `src/hub.js` |
-| **Gaming** | Gamification (XP, уровни, бейджи, таблица лидеров, ежедневный квест) | Minor | 1 | `server/app.py`, `src/hub.js` |
-| **Gaming** | Spectator mode (режим наблюдателя без права ответа) | Minor | 1 | `server/app.py`, `src/hub.js` |
-| **Web** | Advanced search (поиск операторов, фильтр онлайн, сортировка, пагинация) | Minor | 1 | `server/app.py`, `src/hub.js` |
+| **User Management** | Game statistics & match history | Minor | 1 | `server/stats.py`, `src/hub.js` |
+| **Gaming** | Game customization (темы, таймеры 15–60с, способность «Импульс») | Minor | 1 | `server/arena.py`, `src/hub.js` |
+| **Gaming** | Gamification (XP, уровни, бейджи, таблица лидеров, ежедневный квест) | Minor | 1 | `server/stats.py`, `src/hub.js` |
+| **Gaming** | Spectator mode (режим наблюдателя без права ответа) | Minor | 1 | `server/arena.py`, `src/hub.js` |
+| **Web** | Advanced search (поиск операторов, фильтр онлайн, сортировка, пагинация) | Minor | 1 | `server/social.py`, `src/hub.js` |
 | **Web** | Progressive Web App (PWA) | Minor | 1 | `manifest.webmanifest`, `sw.js`, `src/pwa.js`, `assets/icon-*.png` |
-| **Data and Analytics** | GDPR: экспорт данных, удаление аккаунта, письма-подтверждения | Minor | 1 | `server/app.py`, `hub.html`, `src/hub.js`, `privacy.html` |
-| **User Management** | Полная 2FA по e-mail (одноразовые коды через SMTP-контейнер, резервные коды) | Minor | 1 | `server/app.py`, `server/mailer.py`, `server/schema.sql`, `src/hub.js`, `src/menu.js`, `hub.html`, `compose.yaml`, `deploy/smtp-init.sh`, `docs/SMTP-2FA.md` |
+| **Data and Analytics** | GDPR: экспорт данных, удаление аккаунта, письма-подтверждения | Minor | 1 | `server/gdpr.py`, `hub.html`, `src/hub.js`, `privacy.html` |
+| **User Management** | Полная 2FA по e-mail (одноразовые коды через SMTP-контейнер, резервные коды) | Minor | 1 | `server/twofa.py`, `server/auth.py`, `server/mailer.py`, `server/schema.sql`, `src/hub.js`, `src/menu.js`, `hub.html`, `compose.yaml`, `deploy/smtp-init.sh`, `docs/SMTP-2FA.md` |
 | **ИТОГО** | **16 модулей** (6 Major + 10 Minor) | — | **22 кандидатных** | *(14 базовых + 8 кандидатных бонусных; бонус ограничен 5, засчитывается максимум 19)* |
 
 Что важно сказать про 2FA честно (подробно: `docs/SMTP-2FA.md`, §20): защита **необязательная** (opt-in); вторым фактором служит та же почта; сброса пароля и подтверждения e-mail при регистрации нет; `DELETE /api/me` требует только пароль (без кода 2FA). Реальный почтовый провайдер не проверялся, полное ручное прохождение 2FA в браузере и проверка в Chrome пока не выполнены (`docs/VERIFICATION.md`, запись 2026-11-23).
@@ -195,14 +195,22 @@ null-city/
 │   ├── build.mjs             # Сборщик офлайн-версии
 │   └── i18n/                 # Сборщик каталога локализации
 ├── server/
-│   ├── app.py                # HTTPS-бэкенд, маршрутизация, сессии, Арена
+│   ├── app.py                # Точка входа: HTTPS-сервер, таблица маршрутов, SSE, статика
+│   ├── core.py               # БД, лимиты запросов, валидация, пароли (scrypt)
+│   ├── auth.py               # Регистрация, вход, сессии
+│   ├── twofa.py              # 2FA по e-mail: коды, резервные коды, /api/2fa/*
+│   ├── users.py              # Профиль, аватар, сохранения одиночной игры
+│   ├── social.py             # Поиск, друзья, чат
+│   ├── arena.py              # Арена: матчмейкинг, комнаты, раунды
+│   ├── stats.py              # Статистика, XP, уровни, значки
+│   ├── gdpr.py               # Экспорт данных и удаление аккаунта (GDPR)
 │   ├── schema.sql            # Реляционная схема базы данных SQLite (в т.ч. таблицы 2FA)
 │   ├── mailer.py             # Отправка писем с кодами 2FA по SMTP (STARTTLS с проверкой сертификата)
 │   ├── recovery.py           # Сервис автоматических бэкапов и восстановления
 │   ├── backup.py             # CLI утилита создания целостных копий SQLite WAL
 │   └── questions.json        # База учебных вопросов для Арены
 ├── src/                      # Клиентские модули JavaScript и CSS
-└── tests/                    # Набор тестов (70 JS тестов, 66 серверных Python тестов)
+└── tests/                    # Набор тестов (70 JS тестов, 70 серверных Python тестов)
 ```
 
 ---
@@ -286,11 +294,11 @@ docker compose up --build -d
 - Покажите, что прогресс сохраняется локально и может синхронизироваться с облаком (`/api/save`).
 
 ### 7. Защита от гонок и безопасность (2 минуты)
-- Продемонстрируйте код `server/app.py`:
-  - Использование `hashlib.scrypt` для паролей.
-  - Проверка `Origin` и `Host` для защиты от CSRF.
-  - Проверка токена в `__Host-nullcity` cookie.
-  - Использование SQLite транзакций и optimistic concurrency (`revision`).
+- Продемонстрируйте код в `server/`:
+  - Использование `hashlib.scrypt` для паролей (`core.py`, `hash_password`).
+  - Проверка `Origin` и `Host` для защиты от CSRF (`app.py`, `Handler.body`).
+  - Проверка токена в `__Host-nullcity` cookie (`app.py`, `Handler.user`).
+  - Использование SQLite транзакций и optimistic concurrency (`revision` в `users.py`, `store_save`).
   - Сервис создания бэкапов `server/recovery.py`.
 
 ### 8. PWA и автономная работа (1–2 минуты)
@@ -336,7 +344,7 @@ npm run test:server
 # Или единой командой:
 make test
 ```
-Все 70 тестов фронтенда и 66 серверных тестов должны завершиться успешно (`OK`). Эти числа получены 2026-11-23 (бэкенд — в Docker); при добавлении тестов они изменятся.
+Все 70 тестов фронтенда и 70 серверных тестов должны завершиться успешно (`OK`). Эти числа проверены 2026-12-01 (локально, Python 3.13); при добавлении тестов они изменятся.
 
 ---
 

@@ -1,7 +1,7 @@
 /* Service Worker for NULL CITY PWA */
 'use strict';
 
-const CACHE_NAME = 'null-city-pwa-v5';
+const CACHE_NAME = 'null-city-pwa-v6';
 
 const CORE_ASSETS = [
   '/',
@@ -27,7 +27,15 @@ const CORE_ASSETS = [
   '/src/pack2-assets.js',
   '/src/walkcycle-assets.js',
   '/src/object-assets.js',
-  '/src/engine.js',
+  '/src/engine-sprites.js',
+  '/src/engine-tiles.js',
+  '/src/engine-buildings.js',
+  '/src/engine-props.js',
+  '/src/engine-characters.js',
+  '/src/engine-vehicles.js',
+  '/src/engine-world.js',
+  '/src/engine-render.js',
+  '/src/engine-game.js',
   '/src/art.js',
   '/src/characters.js',
   '/src/noir-art.js',

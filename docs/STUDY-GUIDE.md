@@ -20,7 +20,7 @@ table: that person is the backup for the demo.
 
 ### What the project is
 
-- **Single-player story**: `index.html`, `src/app.js`, `src/engine.js`. Canvas 2D city, 11
+- **Single-player story**: `index.html`, `src/app.js`, `src/engine-*.js`. Canvas 2D city, 11
   cyber-security cases, simulated terminal (`src/simulator.mjs`). Works without an account; with
   one, progress is saved through `/api/save`.
 - **The club**: `hub.html`, `src/hub.js`. Accounts, profiles, friends, public chat, and a 2–4
@@ -37,19 +37,34 @@ EventSource /api/events  <--SSE--  |  sqlite3 per-request transaction
                           data/nullcity.sqlite3 (WAL) + automatic-backups/
 ```
 
-### One request, end to end (`server/app.py`)
+### Backend layout (`server/`)
 
-1. `Handler.dispatch` (l.359): paths outside `/api/` go to `static()` (l.656), which only serves an allow-list.
-2. `rate()` (l.97): 300 requests/minute per IP, plus tighter limits per feature.
-3. `body()` (l.330): checks `Origin` + the `X-NullCity: 1` header (CSRF defence), JSON type, size ≤ 200 KB.
-4. `with db() as c` (l.65): one connection and one transaction per request, `PRAGMA foreign_keys=ON`.
-5. `/api/register`, `/api/login` → `auth()` (l.397). Everything else needs `user()` (l.344):
+| Module | Contents | Owner |
+|---|---|---|
+| `app.py` | Entry point, TLS server, routing tables, `Handler` (request parsing, security headers, SSE, static files), `init_db()` | yemirosh |
+| `core.py` | Config and limits, `db()`, `write_lock()`, `changed()`, `rate()`, `text()`/`number()`/`password_field()`, `hash_password()`/`verify_password()`, `profile()` | yemirosh |
+| `auth.py` | Register, login, login 2FA step, `start_session()`, logout | tmege |
+| `twofa.py` | 2FA key and HMAC, challenges, mails, recovery codes, `/api/2fa/*` | tmege |
+| `gdpr.py` | Data export, account erasure, confirmation mails | tmege |
+| `stats.py` | History, leaderboard, XP, level, rank, badges, daily goal | tmege, yemirosh |
+| `users.py` | Profile, avatar, single-player save | tmege, bsamy (profile, avatar); yemirosh (save) |
+| `social.py` | Search, friends, chat | bsamy, yemirosh (friends, chat); mpeskov (search) |
+| `arena.py` | Matchmaking, rooms, rounds, hint, answers, rematch | yemirosh |
+| `mailer.py`, `recovery.py`, `backup.py` | SMTP client, automatic backups, manual backup CLI | tmege, mpeskov |
+
+### One request, end to end
+
+1. `app.py` `Handler.dispatch`: paths outside `/api/` go to `static()`, which only serves an allow-list.
+2. `core.rate()`: 300 requests/minute per IP, plus tighter limits per feature.
+3. `Handler.body()`: checks `Origin` + the `X-NullCity: 1` header (CSRF defence), JSON type, size ≤ 200 KB.
+4. `with core.db() as c`: one connection and one transaction per request, `PRAGMA foreign_keys=ON`.
+5. `PUBLIC_ROUTES` (register, login, login 2FA) need no session. Everything else needs `Handler.user()`:
    SHA-256 of the `__Host-nullcity` cookie, looked up in `sessions`.
-6. `api()` (l.462) routes the feature: `/api/me` (l.464), `/save` (l.482), `/avatar` (l.493),
-   `/users` (l.511), `/friends` (l.518), `/messages` (l.531), `/matchmaking` (l.535),
-   `/rooms…` (l.550), `/stats` (l.622), `/export` (l.637).
-7. After every write, `changed()` (l.91) increments a global revision; each open `/api/events`
-   stream (l.643) wakes up and tells its client to reload the data.
+6. `find_route()` picks the handler from the `ROUTES` table at the top of `app.py`: one line per
+   endpoint, `(method, path pattern, module.function)`. Read this table first: it is the API map.
+7. After every write, `core.changed()` increments a global revision; each open `/api/events`
+   stream (`Handler.events`) wakes up and tells its client to reload the data. Confirmation mails
+   (`req.after_commit`) are sent only after the transaction has committed.
 
 Full endpoint list: `docs/API.md`. Schema: `server/schema.sql` (ER diagram in the README).
 
@@ -57,12 +72,12 @@ Full endpoint list: `docs/API.md`. Schema: `server/schema.sql` (ER diagram in th
 
 | Requirement | Where it lives | Explains it |
 |---|---|---|
-| Frontend + backend + database | `src/`, `server/app.py`, `server/schema.sql` | yemirosh |
+| Frontend + backend + database | `src/`, `server/`, `server/schema.sql` | yemirosh |
 | One-command container deployment | `compose.yaml`, `Dockerfile`, `Makefile` (`make up`) | mpeskov |
 | HTTPS for every browser connection | `scripts/generate_cert.py`, `deploy/entrypoint.sh`, TLS at the end of `server/app.py` | mpeskov |
-| Secure sign-up/login (salted hash) | `hash_password()` l.107 (scrypt), `auth()` l.397, `start_session()` l.420 | tmege |
-| Validation front and back | Back: `text()` l.115, `number()` l.121, `valid_save()` l.275, `body()`; front: forms in `hub.html`, `src/hub.js`, `src/menu.js` | yemirosh (back), bsamy (front) |
-| Many simultaneous users, no race | Per-request transactions, `advance()` l.294, primary keys / unique indexes, save `revision` check | yemirosh |
+| Secure sign-up/login (salted hash) | `core.hash_password()` (scrypt), `auth.register()`/`auth.login()`, `auth.start_session()` | tmege |
+| Validation front and back | Back: `core.text()`, `core.number()`, `core.password_field()`, `users.valid_save()`, `Handler.body()`; front: forms in `hub.html`, `src/hub.js`, `src/menu.js` | yemirosh (back), bsamy (front) |
+| Many simultaneous users, no race | Per-request transactions, `core.write_lock()`, `arena.advance()`, primary keys / unique indexes, save `revision` check | yemirosh |
 | Privacy Policy + Terms of Service | `privacy.html`, `terms.html`, footer links on every page | tmege |
 | `.env` ignored + `.env.example` | `.gitignore`, `.env.example` | mpeskov |
 | Clear schema with relations | `server/schema.sql` | yemirosh |
@@ -100,17 +115,16 @@ Full endpoint list: `docs/API.md`. Schema: `server/schema.sql` (ER diagram in th
 
 | File | What to know |
 |---|---|
-| `server/app.py` l.34–131 | Globals, `db()`, `init_db()` (additive migrations), `changed()`, `rate()`, `text()`, `number()`, `profile()` |
-| `server/app.py` l.275–318 | `valid_save()`, **`advance()`** (round/deadline engine), **`room_view()`** (what each player/spectator sees, winners, review) |
-| `server/app.py` l.320–396 | `Handler`: `respond()` security headers, `body()`, `user()`, `dispatch()` |
-| `server/app.py` l.531–621 | `/messages`, `/matchmaking`, `/rooms` and `/rooms/<id>/(join,ready,leave,rematch,start,hint,answer)` |
-| `server/app.py` l.643–655 | `events()`: SSE loop, 25 s stream, `CHANGES` condition variable |
+| `server/app.py` | `ROUTES`/`PUBLIC_ROUTES` tables, `init_db()` (additive migrations), `Handler`: `respond()` + `SECURITY_HEADERS`, `body()`, `user()`, `dispatch()`, `events()` (SSE loop, 25 s stream), `static()` allow-list |
+| `server/core.py` | Constants (`DECK_SIZE`, `ONLINE_WINDOW`…), `db()`, `write_lock()`, `changed()`/`wait_for_change()` (`CHANGES` condition variable), `rate()`, `text()`, `number()`, `profile()` |
+| `server/arena.py` | **`advance()`** (round/deadline engine), **`room_view()`** (what each player/spectator sees, winners, review), `matchmaking()`, `create_room()`, and one function per room action: `join`, `ready`, `leave`, `rematch`, `start`, `hint`, `answer` |
+| `server/users.py` | `load_save()`/`store_save()` (revision check), `valid_save()` |
 | `server/schema.sql` | All tables, `ON DELETE CASCADE`, `CHECK` constraints, indexes |
 | `server/questions.json` | Question bank (topics `network`, `security`) |
 | `docs/API.md` | Endpoint contract you must be able to recite |
 | `tests/test_server.py` | Four-client match, duplicate answers, reconnection, spectators, races |
 | `src/app.js` | Single-player shell: `save()` l.14 (sync with `/api/save` + revision), `openTerminal()` l.58, `completeCase()` l.90, `startGame()` l.157, `boot()` l.168, `frame()` l.192 (render loop) |
-| `src/engine.js` | Overall structure only: sprite baking (`bake`, `blit`), `TILE`, map size `MW×MH`, buildings, characters (`buildChars`), districts |
+| `src/engine-*.js` | The city engine, 9 classic scripts that share globals, loaded by `index.html` in this order: `sprites` (palette, `Pix`, `bake`, `blit`, `TILE`) → `tiles` → `buildings` → `props` → `characters` (`POSE`, `CAST`, `buildChars`) → `vehicles` → `world` (`makeWorld`, map size `MW×MH`, collision, walkability audit) → `render` (`bakeStatic`, `Renderer`) → `game` (`Actor`, `Game`). Know the overall structure and why the order matters (a missing file → `ReferenceError` in the console) |
 | `src/simulator.mjs`, `src/campaign.js`, `src/places.js`, `src/capital.js` | Terminal model (`freshState()`, `execute()`, `caseReady()`, `buyOutfit()`, `wallet()`), story cases, interiors, capital map |
 | `tests/simulator.test.mjs`, `tests/world.test.mjs`, `tests/chapter-two.test.mjs` | Front tests for the story |
 
@@ -153,10 +167,10 @@ Remote players (2), Health/backup/recovery (1), PWA (1), Advanced search (1).
 | `Makefile` | `up`, `down`, `run`, `test`, `clean`, `fclean`, `re` |
 | `.env.example`, `.gitignore` | Which secrets/keys are never committed |
 | `server/recovery.py` | `snapshot()` (SQLite backup API + integrity check), `restore_copy()`, `BackupService` (every 6 h, keep 7) |
-| `server/backup.py`, `status.html`, `src/status.js` | Manual backup CLI, public status page fed by `/api/status` (`app.py` l.367) |
+| `server/backup.py`, `status.html`, `src/status.js` | Manual backup CLI, public status page fed by `/api/status` (`Handler.status` in `app.py`) |
 | `manifest.webmanifest`, `sw.js`, `src/pwa.js` | Install prompt, cache `null-city-pwa-v5`, install/activate/fetch handlers, offline banner |
 | `docs/RECOVERY.md`, `SUBMISSION_GUIDE.md`, `docs/VERIFICATION.md` | Restore drill, demo walkthrough, verification log |
-| `server/app.py` l.511–517 | `/api/users`: name search (`LIKE` with parameter), online filter, allow-listed sort, `LIMIT 20 OFFSET` pagination |
+| `server/social.py` `search()` | `/api/users`: name search (`LIKE` with parameter), online filter, sort from the fixed `SORTS` table, `PAGE_SIZE` (`core.py`) pagination |
 | `src/hub.js` l.51 | `loadPeople()`: search field, filter, sort and page controls |
 
 ### What to demonstrate
@@ -190,16 +204,17 @@ the email chain (SMTP container + mails), the tests, and the modules Standard us
 
 | File | What to know |
 |---|---|
-| `server/app.py` l.107–113 | `hash_password()`: random salt, scrypt N=131072 r=8 p=1, `HASH_SLOTS` limit |
-| `server/app.py` l.397–461 | `auth()`, `start_session()` (cookie `__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict`), `login_2fa()`, `twofa()` |
-| `server/app.py` l.132–273 | 2FA helpers: `twofa_issue()`, `twofa_check()`, `twofa_resend()`, mail budgets, recovery codes, `gdpr_confirm()` |
-| `server/app.py` l.464–517 | `/api/me` (edit profile, `DELETE` = erasure), `/api/avatar` (Pillow re-encode), `/api/users` |
-| `server/app.py` l.518–530, l.622–641 | `/api/friends` (online status via `profile()`), `/api/stats` (history, leaderboard, badges), `/api/export` |
+| `server/core.py` | `hash_password()`: random salt, scrypt N=131072 r=8 p=1, `HASH_SLOTS` limit; `verify_password()` (constant time, dummy hash for unknown emails); `password_field()` |
+| `server/auth.py` | `register()`, `login()`, `start_session()` (cookie `__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict`), `login_2fa()`, `login_2fa_resend()`, `logout()` |
+| `server/twofa.py` | Limits at the top (`TTL`, `ATTEMPTS`, `COOLDOWN`, `TRIES`, `MAILS`), `issue()`, `check()`, `resend()`, `mail_budget()`, recovery codes, `settings()` = `/api/2fa/{setup,enable,disable}` |
+| `server/gdpr.py` | `export()`, `erase()` (password re-check, cascade), `confirm()` (mail sent after commit, in the background) |
+| `server/stats.py` | `/api/stats`: history, leaderboard, wins/draws (`_outcomes`), XP, level, rank, badges, daily goal; tuning constants at the top |
+| `server/users.py` | `/api/me` (edit profile), `/api/avatar` (Pillow re-encode in `_normalize_avatar`) |
 | `server/mailer.py` | `enabled()`, `envelope()` (single valid address: no header injection), `build()` (2FA code mail), `notify()` (GDPR confirmation mail), `deliver()` (verified STARTTLS with `SMTP_CA`, SMTP login, hard total timeout) |
 | `compose.yaml` services `smtp` and `smtp-init` | Mailpit `v1.34.0`, SMTP 1025 on the compose network only, web inbox `127.0.0.1:8025` over HTTPS, `MP_SMTP_REQUIRE_STARTTLS`, auth file, `tmpfs` mailbox, `MP_MAX_AGE: 1d`, optional `MP_SMTP_RELAY_*`; `nullcity` depends on `smtp-init` (hard) and `smtp` (`required: false`) |
 | `deploy/smtp-init.sh` | One-shot job, root with only `CAP_CHOWN`: private CA (key only in tmpfs, destroyed), server cert SAN `smtp`, random SMTP login; volume `smtp-pki` (Mailpit only) vs `smtp-shared` (public CA + login, read-only for the app); renewed within 30 days of expiry |
 | `deploy/entrypoint.sh` l.15–18 | Reads the generated SMTP login from `/run/smtp` when `.env` leaves it empty |
-| `server/app.py` `twofa_key()` l.132, `mac()` l.156 | HMAC-SHA256 key (`/app/data/twofa.key` or `TWOFA_SECRET`): codes, tokens and recovery codes are never stored in clear |
+| `server/twofa.py` `key()`, `mac()` | HMAC-SHA256 key (`/app/data/twofa.key` or `TWOFA_SECRET`): codes, tokens and recovery codes are never stored in clear |
 | `src/hub.js` `show2fa()` l.23, `renderSecurity()` l.32; `src/menu.js` `twoFactor()` l.21 | 2FA screens in the club and in the main-menu sign-in |
 | `.env.example` (2FA block) | `MAIL_UI_PORT`, `SMTP_*`, relay example with a Gmail app password |
 | `privacy.html`, `terms.html` | Content must match what the app really stores and deletes |
@@ -225,7 +240,7 @@ the email chain (SMTP container + mails), the tests, and the modules Standard us
 - Why scrypt and these parameters? Why compare with `hmac.compare_digest`?
 - Why does login with an unknown email still hash a password? → same timing as a real account.
 - How is CSRF prevented? → `SameSite=Strict` cookie + `Origin` check + custom `X-NullCity` header (`body()`).
-- Is a session created before the 2FA code is verified? → no; only after `twofa_check()`.
+- Is a session created before the 2FA code is verified? → no; only after `twofa.check()` succeeds (`auth.login_2fa`).
 - Why a separate SMTP container? → the app holds no mail server, it can be swapped for a real
   relay without code changes, and the evaluation needs no external service.
 - Is SMTP exposed? Why encrypt and authenticate it inside the compose network? → no host port for
@@ -236,9 +251,9 @@ the email chain (SMTP container + mails), the tests, and the modules Standard us
 - Why hash a 6-digit code with HMAC and not SHA-256? → 10^6 values are brute-forced instantly if the DB leaks.
 - What if the mail never leaves? → fail-closed: no code can match, only a recovery code or a resend works.
 - Why is no SQLite transaction held open while sending a mail? → a slow SMTP would block every
-  writer; GDPR mails are sent after the commit (`dispatch()` l.386–387), and a test checks that
+  writer; GDPR mails are sent after the commit (`req.after_commit`, run by `dispatch()`), and a test checks that
   another connection can write during a send.
-- What exactly does account deletion remove? → `ON DELETE CASCADE` on every user FK in `schema.sql`.
+- What exactly does account deletion remove? → `ON DELETE CASCADE` on every personal-data FK in `schema.sql`; rooms keep a `NULL` host (`ON DELETE SET NULL`).
 - Which modules did you, as PO, prioritise and why 22 candidate points for a 19 cap?
 
 ---
@@ -287,13 +302,13 @@ Evaluators may ask for a few-minute change. Practise one per person, then revert
 
 | Owner | Drill | Where |
 |---|---|---|
-| yemirosh | Change a match from 5 to 7 rounds, or the minimum number of players | `deck[:5]` in 3 places (matchmaking l.546, `/rooms` POST l.556, rematch l.596) + `number(data,'round',0,4)` in `hint`/`answer`; minimum players in the `start` check l.599 |
-| yemirosh | Add a column to a table (e.g. `rooms.mode`) with an additive migration | `server/schema.sql` + `init_db()` l.75 |
+| yemirosh | Change a match from 5 to 7 rounds, or the minimum number of players | `DECK_SIZE` in `server/core.py` (used by `arena.new_deck()`, `hint`, `answer`); minimum players in `arena.start()` |
+| yemirosh | Add a column to a table (e.g. `rooms.mode`) with an additive migration | `server/schema.sql` + `_add_column(...)` in `init_db()` (`app.py`) |
 | mpeskov | Change the backup interval / retention, or the published port | `.env`, `compose.yaml` |
 | mpeskov | Add a file to the offline cache | `sw.js` cache list, bump `CACHE_NAME` |
-| mpeskov | Change the number of users per search page | `LIMIT 20` in `/users` (`app.py` l.516) + `loadPeople()` in `src/hub.js` |
-| tmege | Change the minimum password length from 12 to 14 (front + back) | 3 server checks: `auth()` l.401, `twofa()` l.448, `/api/me` l.471; sign-up forms in `hub.html` / `src/menu.js` |
-| tmege | Change the 2FA code lifetime or attempts | `TWOFA_TTL`, `TWOFA_ATTEMPTS` (`app.py` l.46–47) |
-| tmege | Change the hourly mail budget, or how long Mailpit keeps mails | `TWOFA_MAILS` (`app.py` l.50); `MP_MAX_AGE` in `compose.yaml` |
-| bsamy | Change the chat message max length (front + back) | `text(data,'body',1,500)` l.534, `CHECK` in `schema.sql` `messages`, chat input in `hub.html` |
+| mpeskov | Change the number of users per search page | `PAGE_SIZE` in `server/core.py` + `loadPeople()` in `src/hub.js` |
+| tmege | Change the minimum password length from 12 to 14 (front + back) | `PASSWORD_LENGTH` in `server/core.py` (one place); sign-up forms in `hub.html` / `src/menu.js` |
+| tmege | Change the 2FA code lifetime or attempts | `TTL`, `ATTEMPTS` at the top of `server/twofa.py` |
+| tmege | Change the hourly mail budget, or how long Mailpit keeps mails | `MAILS` in `server/twofa.py`; `MP_MAX_AGE` in `compose.yaml` |
+| bsamy | Change the chat message max length (front + back) | `text(data, 'body', 1, 500)` in `social.post_message()`, `CHECK` in `schema.sql` `messages`, chat input in `hub.html` |
 | bsamy | Add a new translated UI string in the 3 languages | `locales/`, `npm run i18n:build` |
