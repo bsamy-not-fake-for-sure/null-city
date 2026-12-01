@@ -216,12 +216,12 @@ null-city/
 ```markdown
 *This project has been created as part of the 42 curriculum by yemirosh, mpeskov, tmege, bsamy.*
 ```
-- `mpeskov`: Project Manager (PM / Scrum Master) & DevOps Lead
-- `bsamy`: Backend Developer & System Architect
-- `yemirosh`: Frontend Developer, UI/UX & i18n Lead
-- `tmege`: QA / Test Engineer & Security Analyst
+- `yemirosh`: Technical Lead / Architect & Backend Developer (API server, database, real-time arena engine, single-player story structure)
+- `mpeskov`: Project Manager / Scrum Master & DevOps (Docker, HTTPS/TLS, backups, PWA, advanced search, Git workflow)
+- `tmege`: Product Owner & QA / Security Developer (backlog, validation, tests, auth, 2FA, GDPR)
+- `bsamy`: Frontend Developer, UI/UX & i18n (club interface, menus, identity editor, styling, RU/EN/ES localization)
 
-Таблица **Team Information**, список фичей и раздел **Individual Contributions** заполнены конкретными задачами каждого участника.
+Таблица **Team Information**, список фичей и таблица модулей отражают это распределение. В разделе **Individual Contributions** остаются пункты `TODO` (yemirosh, bsamy): их нужно заполнить реальной работой каждого участника до сдачи.
 
 ### Шаг 5.2. Инициализация Git и распределение коммитов
 Если репозиторий инициализируется заново:
