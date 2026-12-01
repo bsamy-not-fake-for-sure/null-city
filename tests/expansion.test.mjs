@@ -1,3 +1,4 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -8,7 +9,7 @@ test('old saves migrate without losing progress; new purchases, stories and inte
 test('story reward cannot be farmed by repeating the same dialogue or reloading',()=>{let s=freshState();assert.equal(storyReward(s,'letterReturned',120),true);assert.equal(storyReward(s,'letterReturned',120),false);s=restoreState(JSON.parse(JSON.stringify(s)));assert.equal(storyReward(s,'letterReturned',120),false);assert.equal(s.xp,120);});
 const c2d=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const ctx=vm.createContext({console,ImageData:class{},document:{createElement:()=>({width:0,height:0,getContext:()=>c2d})}});
-for(const f of ['campaign.js','engine.js','art.js','places.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
+for(const f of ['campaign.js',...ENGINE_FILES,'art.js','places.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
 vm.runInContext('buildTiles();buildBuildings();buildProps();buildChars();buildVehicles();globalThis.roomBuilder=buildRoom;globalThis.venues=VENUES;globalThis.stand=canStand;globalThis.city=makeWorld("streets");bakeStatic(city);attachVenueDoors(city);',ctx);
 function reachable(W,start){const seen=new Set(),queue=[[Math.floor(start.x/16),Math.floor(start.y/16)]];for(let i=0;i<queue.length;i++){const [x,y]=queue[i],key=x+','+y;if(seen.has(key))continue;seen.add(key);for(const [nx,ny]of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(nx>=0&&ny>=0&&nx<120&&ny<84&&!seen.has(nx+','+ny)&&ctx.stand(W,nx*16+8,ny*16+13))queue.push([nx,ny]);}return seen;}
 test('all venue entrances are reachable from the city spawn',()=>{const seen=reachable(ctx.city,ctx.city.spawn);for(const p of ctx.city.interactables)assert.ok(seen.has(Math.floor(p.x/16)+','+Math.floor(p.y/16)),p.id);});

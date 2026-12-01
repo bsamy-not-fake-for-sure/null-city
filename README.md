@@ -238,16 +238,16 @@ attempts, expiry, used flag. `twofa_recovery`: HMAC of each single-use recovery 
 
 | Feature | Files | Team ownership |
 |---|---|---|
-| City canvas engine, pixel assets, movement, interiors | `src/engine.js`, `src/art.js`, `src/places.js` | `yemirosh` |
+| City canvas engine, pixel assets, movement, interiors | `src/engine-*.js` (9 files), `src/art.js`, `src/places.js` | `yemirosh` |
 | Identity editor, layered original sprites | `src/characters.js`, `src/app.js` | `bsamy` |
 | Multilingual system (RU/EN/ES) & switcher | `src/i18n.js`, `locales/`, `scripts/i18n/` | `bsamy` |
 | Progressive Web App (PWA) & offline readiness | `manifest.webmanifest`, `sw.js`, `src/pwa.js`, `assets/icon-*.png` | `mpeskov`, `bsamy` |
 | Story and stateful incident labs | `src/app.js`, `src/campaign.js`, `src/simulator.mjs` | `yemirosh` |
-| Accounts, storage, social features, arena engine | `server/app.py`, `server/schema.sql` | `yemirosh` |
-| GDPR compliance & right to erasure (account deletion) | `server/app.py`, `hub.html`, `src/hub.js`, `privacy.html` | `tmege`, `mpeskov` |
+| Accounts, storage, social features, arena engine | `server/app.py` (routing), `server/core.py`, `server/users.py`, `server/social.py`, `server/arena.py`, `server/schema.sql` | `yemirosh` |
+| GDPR compliance & right to erasure (account deletion) | `server/gdpr.py`, `hub.html`, `src/hub.js`, `privacy.html` | `tmege`, `mpeskov` |
 | Club UI, matchmaking lobby, and results | `hub.html`, `src/hub.js`, `src/hub.css` | `bsamy`, `yemirosh` |
 | TLS/container startup, Docker, backup & LAN SAN | `compose.yaml`, `deploy/`, `server/recovery.py`, `scripts/generate_cert.py` | `mpeskov` |
-| Email 2FA (one-time codes, recovery codes) & SMTP container | `server/mailer.py`, `server/app.py`, `hub.html`, `src/hub.js`, `src/menu.js`, `compose.yaml`, [docs](docs/SMTP-2FA.md) | `tmege` |
+| Email 2FA (one-time codes, recovery codes) & SMTP container | `server/twofa.py`, `server/auth.py`, `server/mailer.py`, `hub.html`, `src/hub.js`, `src/menu.js`, `compose.yaml`, [docs](docs/SMTP-2FA.md) | `tmege` |
 | Test suite, concurrency & security verification | `tests/`, `Makefile` (`make test`), `docs/` | `tmege` |
 
 ## Modules
@@ -301,15 +301,15 @@ Each feature's implementation is described above and in the evaluation matrix. T
 - **LAN Multiplayer & Networking**: Developed the certificate generator (`scripts/generate_cert.py`) with automatic LAN interface discovery and Subject Alternative Names (SANs) for seamless multi-device play across local Wi-Fi networks.
 - **PWA & Static Serving**: Configured static caching policies, Service Worker scope permissions (`Service-Worker-Allowed: /`), and deployment verification across desktop and mobile browsers.
 - **Disaster Recovery**: Implemented automated verified SQLite snapshots, the non-destructive recovery command (`server/backup.py`), and health status monitoring (`/status.html`).
-- **Advanced search**: Owner of the people search module (name search, online filter, sort, pagination: `/api/users` in `server/app.py`, `loadPeople()` in `src/hub.js`).
+- **Advanced search**: Owner of the people search module (name search, online filter, sort, pagination: `search()` in `server/social.py`, `loadPeople()` in `src/hub.js`).
 - **Build System & Documentation**: Authored the unified `Makefile`, environment templates (`.env.example`), and [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md).
 - **Challenges Overcome**: Resolving strict browser certificate validation and CORS/CSRF errors across mobile and desktop devices without compromising security; ensuring zero-downtime database backups in SQLite WAL mode.
 
 ### `yemirosh` — Technical Lead / Architect & Backend Developer
 - **Initial codebase**: Imported the first version of the application into the repository (commits authored as `Lz123`: game client, server, assets, tests and documentation).
 - **Architecture & stack decisions**: Owner of the technical choices (Python standard-library HTTPS server, SQLite with WAL, Server-Sent Events, framework-free ES modules) and of the review of critical changes.
-- **Backend ownership**: `server/app.py` (API, arena engine, rooms, matchmaking, spectators, SSE) and `server/schema.sql` (relations, foreign keys, transactions).
-- **Single-player story ownership**: overall structure of the Canvas city and campaign (`src/engine.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`).
+- **Backend ownership**: `server/app.py` (HTTP layer, routing table, SSE), `server/core.py` (database, limits, validation), `server/arena.py` (arena engine, rooms, matchmaking, spectators) and `server/schema.sql` (relations, foreign keys, transactions).
+- **Single-player story ownership**: overall structure of the Canvas city and campaign (`src/engine-*.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`).
 - **Challenges**: TODO (yemirosh) — describe real challenges, e.g. race conditions on simultaneous answers and round transitions, reconnection to the current server round.
 
 ### `bsamy` — Frontend Developer (UI/UX & i18n)

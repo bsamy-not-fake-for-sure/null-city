@@ -1,3 +1,4 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -5,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const draws=[];
 const canvasContext=new Proxy({drawImage(...args){draws.push(args);}}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const c=vm.createContext({console,Image:class{set src(v){this.srcPath=v;this.onload();}},ImageData:class{},document:{createElement:()=>({getContext:()=>canvasContext})}});
-for(const file of ['campaign','engine','art','terrain-assets'])vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),c);
+for(const file of ['campaign',...ENGINE_FILES.map(f=>f.slice(0,-3)),'art','terrain-assets'])vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),c);
 vm.runInContext('buildTiles();buildBuildings();buildProps();buildChars();buildVehicles();globalThis.api={loadTerrainAssets,drawAtlasTerrain,makeWorld,G,meta:CITY_TERRAIN_META}',c);
 test('city terrain atlas is a real RGBA file with every tile the engine asks for',()=>{
  const png=readFileSync(new URL('../assets/city/terrain.png',import.meta.url));

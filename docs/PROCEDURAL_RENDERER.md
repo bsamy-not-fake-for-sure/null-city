@@ -4,7 +4,7 @@ Exterior buildings and sidewalks are drawn with Canvas 2D rectangles, lines and 
 
 - `src/noir-art.js`: street materials, roof silhouettes, shopfront details, windows and wet reflections.
 - `drawProceduralStorefront`: draws fixed-height native-resolution shop fronts, anchored doors and signs inside each building footprint.
-- `src/engine.js`: collision grid, layout, character rendering and underlying tile kit.
+- `src/engine-*.js`: the tile kit (`engine-tiles.js`), buildings, props, characters, vehicles, the district layout and collision grid (`engine-world.js`), the renderer (`engine-render.js`) and the game loop (`engine-game.js`).
 - `src/places.js`: enterable interiors and venue doors.
 
 Use `npm run dev` for the multi-file game; use `npm run build` to regenerate single-file `NULL-CITY.html`. The menu artwork remains unchanged; only building PNGs were removed.

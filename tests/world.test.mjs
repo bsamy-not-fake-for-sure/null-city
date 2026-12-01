@@ -1,3 +1,4 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -5,7 +6,7 @@ import {readFileSync} from 'node:fs';
 // Canvas is stubbed only for geometry tests. Real rendering is checked in the browser.
 const c2d=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const ctx=vm.createContext({console,ImageData:class{},document:{createElement:()=>({width:0,height:0,getContext:()=>c2d})}});
-for(const f of ['campaign.js','engine.js','art.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
+for(const f of ['campaign.js',...ENGINE_FILES,'art.js'])vm.runInContext(readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ctx);
 vm.runInContext('buildTiles();buildBuildings();buildProps();buildChars();buildVehicles();globalThis.world=makeWorld("streets");globalThis.tasks=CASES;globalThis.open=findOpen;globalThis.stand=canStand;',ctx);
 test('all mission stations and mentor are reachable with player collision dimensions',()=>{
  const W=ctx.world,start=ctx.open(W,58,50),visited=new Set(),queue=[[Math.floor(start.x/16),Math.floor(start.y/16)]];

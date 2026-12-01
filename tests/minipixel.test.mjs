@@ -1,3 +1,4 @@
+import {ENGINE_FILES} from './engine-files.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ const gradient={addColorStop(){}};
 const drawing=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,createPattern:()=>({}),measureText:t=>({width:t.length*7})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const canvas=()=>({width:0,height:0,getContext:()=>drawing});
 const context=vm.createContext({console,document:{createElement:canvas},Path2D:class{lineTo(){}closePath(){}},ImageData:class{}});
-for(const f of ['campaign','engine','art','characters','places','minipixel-world'])vm.runInContext(readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8'),context);
+for(const f of ['campaign',...ENGINE_FILES.map(f=>f.slice(0,-3)),'art','characters','places','minipixel-world'])vm.runInContext(readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8'),context);
 vm.runInContext('globalThis.api=Minipixel.get();globalThis.cases=CASES;globalThis.venues=VENUES;globalThis.GameClass=Game;globalThis.stand=canStand;',context);
 const api=context.api;
 test('reference city contains five circular roads, parks and thousands of building pieces',()=>{assert.equal(api.stats.rings,5);assert.ok(api.stats.parks>30);assert.ok(api.stats.buildings>3000);assert.equal(api.stats.npcs,520);});
