@@ -17,8 +17,8 @@ map, **not a claim of awarded points or a guarantee of acceptance**.
 | Responsive styling solution | Custom CSS tokens, mobile grids, keyboard focus | Full latest Chrome user-flow audit |
 | Privacy and Terms | Footer-linked, project-specific pages | Team must identify responsible operator/contact and retention policy before public use |
 | `.env`, `.env.example`, secrets hygiene | Ignored `.env`, example config, runtime-generated ignored TLS key | Use deployment-specific secrets; never commit DB/key |
-| English README | Root README, schema, instructions, modules, resources, AI disclosure | Real team names, roles and contribution records still required |
-| Real Git history from 4–5 people | Not fabricated | **Real team Git history and roles remain unverified; no contributions are fabricated** |
+| English README | Root README, schema, instructions, modules, resources, AI disclosure; roles PO/PM/Tech Lead/Developers assigned (2026-12-01) | `TODO` contribution entries for yemirosh and bsamy must be completed with real work |
+| Real Git history from 4–5 people | Not fabricated; commits exist from yemirosh (as `Lz123`), mpeskov and tmege | **bsamy has no commit yet**; every member needs real commits with clear messages |
 
 ## Candidate route: 22 candidate points; 14 base + at most 5 bonus = at most 19 counted
 
@@ -68,8 +68,9 @@ prepare a fallback module if the team needs a less discretionary path.
 
 ## Honest release blockers
 
-1. Supply the actual 42 logins, roles, contributions, communication practices and
-   Git history. Generated attribution or invented meetings are not evidence.
+1. Roles are assigned (see the 2026-12-01 entry). Still required: real contributions
+   for the `TODO` entries, real communication practices, and Git history from every
+   member. Generated attribution or invented meetings are not evidence.
 2. Demonstrate the server UI with at least two isolated browser sessions and two
    real machines using a trusted HTTPS certificate. API integration tests do not
    replace this requirement.
@@ -144,3 +145,19 @@ frameworks, ORM, 3D, AI and blockchain are not claimed by this selected route.
   PWA offline, real relay provider.
 - Unchanged and still open: real team Git history, roles and contribution records, remote-device
   demo, trusted TLS in the browser, Chrome console audit. No attribution was generated here.
+
+## Team roles — 2026-12-01
+
+Roles required by the subject (PDF p. 5) are assigned and recorded in the README:
+
+| Login | Role | Module ownership (candidate points) |
+|---|---|---|
+| `yemirosh` | Technical Lead / Architect & Backend Developer | Complete game, Multiplayer 3+, Real-time, Spectator (7) |
+| `mpeskov` | Project Manager / Scrum Master & DevOps | Remote players, Health/backup/recovery, PWA, Advanced search (5) |
+| `tmege` | Product Owner & QA / Security Developer | Standard user management, 2FA, GDPR, Game statistics (5) |
+| `bsamy` | Frontend Developer, UI/UX & i18n | User interaction, Three languages, Customization, Gamification (5) |
+
+Rebalanced the same day by code volume to study: `yemirosh` also owns the single-player story
+(`src/engine.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`, not a counted module) and
+Advanced search moved from `bsamy` to `mpeskov`. `Lz123` in the Git history is `yemirosh`. Still open: bsamy has no commit, and the README
+`TODO` contribution entries for yemirosh and bsamy must be filled with real work.

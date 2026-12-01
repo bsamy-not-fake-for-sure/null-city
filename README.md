@@ -171,10 +171,12 @@ describes testing and restoring a snapshot.
 
 | 42 Login | Primary Role | Secondary Role | Key Responsibilities |
 |---|---|---|---|
-| `mpeskov` | Project Manager (PM / Scrum Master) | DevOps Lead & Developer | Sprint management, roadmap tracking, Docker Compose containerization, TLS/SAN automation for LAN multiplayer, disaster recovery procedures, Makefile. |
-| `bsamy` | Backend Developer | System Architect | Core Python HTTPS API server, SQLite relational database schema and transactions, user authentication (scrypt + sessions), Server-Sent Events (SSE), multiplayer quiz duel engine. |
-| `yemirosh` | Frontend Developer | UI/UX & i18n Lead | Canvas 2D game engine, responsive interface, character customizer, pixel art shaders and weather rendering, complete 3-language internationalization (RU/EN/ES) and catalog pipeline. |
-| `tmege` | QA / Test Engineer | Security Analyst & Developer | Automated testing infrastructure (70 frontend and 70 backend tests), multi-client concurrency verification, race condition testing, CSRF/XSS and session hijacking attack simulations. |
+| `yemirosh` | Technical Lead / Architect | Backend Developer | Technical architecture and stack decisions, code quality and review of critical changes, Python HTTPS API server, SQLite schema and transactions, Server-Sent Events, server-authoritative multiplayer quiz arena, single-player story structure (engine, campaign, terminal simulator). |
+| `mpeskov` | Project Manager (PM / Scrum Master) | DevOps Lead & Developer | Sprint management, meetings, progress and risk tracking, Docker Compose containerization, HTTPS/TLS and LAN SAN automation, backups and disaster recovery, PWA, advanced user search, Makefile, Git workflow. |
+| `tmege` | Product Owner (PO) | QA / Security & Developer | Product backlog and priorities, validation of completed work against the subject, evaluation matrix, test suite, authentication security, email 2FA and SMTP container, GDPR features, Privacy Policy / Terms of Service. |
+| `bsamy` | Frontend Developer | UI/UX & i18n | Club interface (profiles, friends, chat, lobby, match screens, statistics), main menu and sign-in dialogs, identity editor, responsive and accessible styling, client-side form validation, RU/EN/ES localization and language switcher. |
+
+What each member must study and demonstrate for the evaluation: [docs/STUDY-GUIDE.md](docs/STUDY-GUIDE.md).
 
 ## Project Management
 
@@ -182,6 +184,7 @@ The team followed an Agile/Scrum development process with clear task breakdown a
 - **Work breakdown & sprints**: Weekly sprint cycles with specific milestone deliverables (Engine & Art, Multiplayer Club, Security & Concurrency, I18n & Polish).
 - **Issue tracking**: GitHub Issues and Projects board on `mPeskov23/null-city` to track user stories, bugs, and acceptance criteria.
 - **Team meetings**: Weekly sync meetings and daily standups in the 42 campus cluster to review blockers and architecture decisions.
+- **Decision flow**: The Product Owner (`tmege`) prioritizes the backlog and validates completed work; the Technical Lead (`yemirosh`) approves technical choices and reviews critical changes; the Project Manager (`mpeskov`) runs meetings and tracks blockers.
 - **Communication channel**: Dedicated Discord team server for async updates, design debates, and pairing sessions.
 - **Code reviews & Git workflow**: Feature-based branch workflow; every change required automated test validation (`make test`) and at least one peer review before merging into `main`.
 
@@ -236,13 +239,13 @@ attempts, expiry, used flag. `twofa_recovery`: HMAC of each single-use recovery 
 | Feature | Files | Team ownership |
 |---|---|---|
 | City canvas engine, pixel assets, movement, interiors | `src/engine.js`, `src/art.js`, `src/places.js` | `yemirosh` |
-| Identity editor, layered original sprites | `src/characters.js`, `src/app.js` | `yemirosh` |
-| Multilingual system (RU/EN/ES) & switcher | `src/i18n.js`, `locales/`, `scripts/i18n/` | `yemirosh` |
-| Progressive Web App (PWA) & offline readiness | `manifest.webmanifest`, `sw.js`, `src/pwa.js`, `assets/icon-*.png` | `yemirosh`, `mpeskov` |
-| Story and stateful incident labs | `src/campaign.js`, `src/simulator.mjs` | `yemirosh`, `bsamy` |
-| Accounts, storage, social features, arena engine | `server/app.py`, `server/schema.sql` | `bsamy` |
-| GDPR compliance & right to erasure (account deletion) | `server/app.py`, `hub.html`, `src/hub.js`, `privacy.html` | `bsamy`, `tmege` |
-| Club UI, matchmaking lobby, and results | `hub.html`, `src/hub.js`, `src/hub.css` | `yemirosh`, `bsamy` |
+| Identity editor, layered original sprites | `src/characters.js`, `src/app.js` | `bsamy` |
+| Multilingual system (RU/EN/ES) & switcher | `src/i18n.js`, `locales/`, `scripts/i18n/` | `bsamy` |
+| Progressive Web App (PWA) & offline readiness | `manifest.webmanifest`, `sw.js`, `src/pwa.js`, `assets/icon-*.png` | `mpeskov`, `bsamy` |
+| Story and stateful incident labs | `src/app.js`, `src/campaign.js`, `src/simulator.mjs` | `yemirosh` |
+| Accounts, storage, social features, arena engine | `server/app.py`, `server/schema.sql` | `yemirosh` |
+| GDPR compliance & right to erasure (account deletion) | `server/app.py`, `hub.html`, `src/hub.js`, `privacy.html` | `tmege`, `mpeskov` |
+| Club UI, matchmaking lobby, and results | `hub.html`, `src/hub.js`, `src/hub.css` | `bsamy`, `yemirosh` |
 | TLS/container startup, Docker, backup & LAN SAN | `compose.yaml`, `deploy/`, `server/recovery.py`, `scripts/generate_cert.py` | `mpeskov` |
 | Email 2FA (one-time codes, recovery codes) & SMTP container | `server/mailer.py`, `server/app.py`, `hub.html`, `src/hub.js`, `src/menu.js`, `compose.yaml`, [docs](docs/SMTP-2FA.md) | `tmege` |
 | Test suite, concurrency & security verification | `tests/`, `Makefile` (`make test`), `docs/` | `tmege` |
@@ -253,22 +256,22 @@ The candidate route totals **22 points (14 mandatory + 8 candidate bonus, capped
 
 | Candidate module | Points | Category | Team ownership |
 |---|---:|---|---|
-| Real-time features | 2 | Web (Major) | `bsamy` |
+| Real-time features | 2 | Web (Major) | `yemirosh` |
 | User interaction (chat/profiles/friends) | 2 | Web (Major) | `bsamy`, `yemirosh` |
-| Standard user management | 2 | Users (Major) | `bsamy`, `yemirosh` |
-| Complete competitive web game | 2 | Gaming (Major) | `bsamy` |
-| Remote players | 2 | Gaming (Major) | `bsamy`, `mpeskov` |
-| Multiplayer 3+ | 2 | Gaming (Major) | `bsamy` |
-| Support of a Progressive Web App (PWA) | 1 | Web (Minor) | `yemirosh`, `mpeskov` |
-| GDPR compliance: data export, account deletion, confirmation emails | 1 | Data and Analytics (Minor) | `bsamy`, `tmege` |
+| Standard user management | 2 | Users (Major) | `tmege`, `bsamy` |
+| Complete competitive web game | 2 | Gaming (Major) | `yemirosh`, `bsamy` |
+| Remote players | 2 | Gaming (Major) | `mpeskov`, `yemirosh` |
+| Multiplayer 3+ | 2 | Gaming (Major) | `yemirosh` |
+| Support of a Progressive Web App (PWA) | 1 | Web (Minor) | `mpeskov`, `bsamy` |
+| GDPR compliance: data export, account deletion, confirmation emails | 1 | Data and Analytics (Minor) | `tmege`, `mpeskov` |
 | Complete 2FA system (email codes via SMTP container) | 1 | Users (Minor) | `tmege` |
-| Three complete UI/content languages and switcher | 1 | Accessibility (Minor) | `yemirosh` |
+| Three complete UI/content languages and switcher | 1 | Accessibility (Minor) | `bsamy` |
 | Health/status, automatic backups and recovery procedures | 1 | Devops (Minor) | `mpeskov` |
-| Game statistics/history | 1 | Users (Minor) | `bsamy` |
+| Game statistics/history | 1 | Users (Minor) | `tmege`, `yemirosh` |
 | Game customization | 1 | Gaming (Minor) | `bsamy`, `yemirosh` |
 | Gamification | 1 | Gaming (Minor) | `bsamy`, `yemirosh` |
-| Spectator mode | 1 | Gaming (Minor) | `bsamy` |
-| Advanced search | 1 | Web (Minor) | `bsamy`, `yemirosh` |
+| Spectator mode | 1 | Gaming (Minor) | `yemirosh` |
+| Advanced search | 1 | Web (Minor) | `mpeskov`, `bsamy` |
 | **Candidate total** | **22** | **14 mandatory + 8 candidate bonus (capped at 5)** | — |
 
 ### Why email 2FA (bonus Minor)
@@ -293,31 +296,29 @@ Each feature's implementation is described above and in the evaluation matrix. T
 ## Individual Contributions
 
 ### `mpeskov` — Project Manager & DevOps Lead
-- **Project Coordination**: Defined sprint milestones, managed the backlog, scheduled team syncs, and coordinated module dependencies across team members.
+- **Project Coordination**: Defined sprint milestones, tracked progress and blockers, scheduled team syncs, and coordinated module dependencies across team members.
 - **Docker & Infrastructure**: Configured the containerization environment (`Dockerfile`, `compose.yaml`) with unprivileged `nullcity` user execution, read-only root filesystems, and persistent named volumes.
 - **LAN Multiplayer & Networking**: Developed the certificate generator (`scripts/generate_cert.py`) with automatic LAN interface discovery and Subject Alternative Names (SANs) for seamless multi-device play across local Wi-Fi networks.
 - **PWA & Static Serving**: Configured static caching policies, Service Worker scope permissions (`Service-Worker-Allowed: /`), and deployment verification across desktop and mobile browsers.
 - **Disaster Recovery**: Implemented automated verified SQLite snapshots, the non-destructive recovery command (`server/backup.py`), and health status monitoring (`/status.html`).
+- **Advanced search**: Owner of the people search module (name search, online filter, sort, pagination: `/api/users` in `server/app.py`, `loadPeople()` in `src/hub.js`).
 - **Build System & Documentation**: Authored the unified `Makefile`, environment templates (`.env.example`), and [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md).
 - **Challenges Overcome**: Resolving strict browser certificate validation and CORS/CSRF errors across mobile and desktop devices without compromising security; ensuring zero-downtime database backups in SQLite WAL mode.
 
-### `bsamy` — Backend Developer & Architect
-- **HTTPS Server**: Built the Python 3 threaded HTTPS API server (`server/app.py`) without external frameworks, featuring strict request validation, body size capping, and rate limiting.
-- **Database Architecture**: Designed the relational SQLite schema (`server/schema.sql`) enforcing foreign keys, indexes, and transactional integrity.
-- **Authentication & Security**: Implemented password security using random salts and `hashlib.scrypt` (N=131072, r=8, p=1), token-based session tracking with SHA-256 hashes, and hardened `__Host-` cookies (`HttpOnly`, `Secure`, `SameSite=Strict`).
-- **GDPR Compliance & Erasure**: Implemented the `DELETE /api/me` endpoint with mandatory password re-authentication, cascading complete data erasure across all tables, cookie invalidation, and comprehensive data portability export (`/api/export`).
-- **Real-Time & Multiplayer**: Developed the Server-Sent Events (SSE) notification pipeline and the server-authoritative 2–4 player quiz arena with synchronized round deadlines, idempotent matchmaking, spectator feeds, and one-use abilities ("Impulse").
-- **Challenges Overcome**: Eliminating race conditions during simultaneous answer submissions and round transitions; ensuring disconnected clients re-sync to the current server round without skipping questions or losing scores.
+### `yemirosh` — Technical Lead / Architect & Backend Developer
+- **Initial codebase**: Imported the first version of the application into the repository (commits authored as `Lz123`: game client, server, assets, tests and documentation).
+- **Architecture & stack decisions**: Owner of the technical choices (Python standard-library HTTPS server, SQLite with WAL, Server-Sent Events, framework-free ES modules) and of the review of critical changes.
+- **Backend ownership**: `server/app.py` (API, arena engine, rooms, matchmaking, spectators, SSE) and `server/schema.sql` (relations, foreign keys, transactions).
+- **Single-player story ownership**: overall structure of the Canvas city and campaign (`src/engine.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`).
+- **Challenges**: TODO (yemirosh) — describe real challenges, e.g. race conditions on simultaneous answers and round transitions, reconnection to the current server round.
 
-### `yemirosh` — Frontend Developer & UI/UX Lead
-- **Canvas 2D Engine**: Built the custom game engine (`src/engine.js`, `src/art.js`, `src/minipixel-world.js`), including 50 distinct building facade identities, road network navigation, collision detection, and interior rooms.
-- **Art, Shaders & Atmosphere**: Implemented smooth weather transitions (rain, fog, storm), ambient rooftop animations, CRT/VHS shaders, and water reflections.
-- **Progressive Web App (PWA)**: Authored `manifest.webmanifest`, implemented the Service Worker (`sw.js`) for cache-first offline asset serving and single-player execution, crafted pixel-perfect themed app icons, and built the client PWA lifecycle script (`src/pwa.js`).
-- **Character Customization**: Developed the identity editor (`src/characters.js`) with custom skin/hair/eye color palettes, seven hairstyles, gender selection, and real-time directional previews.
-- **Internationalization (i18n)**: Implemented complete 3-language localization (Russian, English, Spanish) spanning story dialogues, menus, arena questions, and policy pages, complete with an offline compiler (`scripts/i18n/build.py`) and instant UI switcher.
-- **Challenges Overcome**: Rendering high-density pixel art sharply on high-DPI and mobile screens without blurry scaling; designing an i18n system that translates procedural story text while strictly preserving technical terminal commands and IP addresses.
+### `bsamy` — Frontend Developer (UI/UX & i18n)
+- **Frontend ownership**: club interface (`hub.html`, `src/hub.js`, `src/hub.css`), main menu and sign-in dialogs (`index.html`, `src/menu.js`), identity editor (`src/characters.js`), styling (`src/*.css`), RU/EN/ES localization (`src/i18n.js`, `locales/`, `scripts/i18n/`).
+- **Contributions**: TODO (bsamy) — list the concrete work done (commits, features, fixes).
+- **Challenges**: TODO (bsamy).
 
-### `tmege` — QA / Test Engineer & Security Analyst
+### `tmege` — Product Owner, QA / Security & Developer
+- **Product ownership**: Maintains the backlog and priorities, validates completed work against the subject, and maintains the evaluation matrix (`docs/EVALUATION.md`).
 - **Test Infrastructure**: Created and maintained the automated test suite consisting of 70 frontend tests (`node --test tests/*.test.mjs`) and 70 backend tests (`python3 -m unittest`).
 - **GDPR & Erasure Verification**: Designed integration tests verifying correct password rejection, immediate database sanitization, foreign key cascades, and session cookie clearance upon account deletion.
 - **PWA Asset Verification**: Added automated tests checking MIME types, headers, and manifest structures for all PWA assets.
