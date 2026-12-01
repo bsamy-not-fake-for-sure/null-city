@@ -13,14 +13,14 @@ import unittest
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from server import app
+from server import app, core
 
 class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp=tempfile.TemporaryDirectory();root=Path(cls.tmp.name);app.DB=root/'db.sqlite3';app.init_db()
+        cls.tmp=tempfile.TemporaryDirectory();root=Path(cls.tmp.name);core.DB=root/'db.sqlite3';app.init_db()
         subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',str(root/'key.pem'),'-out',str(root/'cert.pem')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        cls.server=app.ThreadingHTTPServer(('127.0.0.1',0),app.Handler);cls.port=cls.server.server_address[1];app.ORIGIN=f'https://localhost:{cls.port}'
+        cls.server=app.ThreadingHTTPServer(('127.0.0.1',0),app.Handler);cls.port=cls.server.server_address[1];core.ORIGIN=f'https://localhost:{cls.port}'
         context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.load_cert_chain(root/'cert.pem',root/'key.pem');cls.server.socket=context.wrap_socket(cls.server.socket,server_side=True)
         cls.context=ssl.create_default_context(cafile=str(root/'cert.pem'))
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
@@ -30,14 +30,14 @@ class ServerTests(unittest.TestCase):
             assert status==200,(status,data)
             cls.users.append((data,cookie))
     def setUp(self):
-        with app.RATE_LOCK: app.RATES.clear()
+        with core.RATE_LOCK: core.RATES.clear()
 
     @classmethod
     def tearDownClass(cls): cls.server.shutdown();cls.server.server_close();cls.thread.join();cls.tmp.cleanup()
     @classmethod
     def request(cls,method,path,data=None,cookie=None,origin=None,host=None):
         c=http.client.HTTPSConnection('localhost',cls.port,context=cls.context,timeout=10)
-        headers={'Origin':origin or app.ORIGIN,'X-NullCity':'1','Content-Type':'application/json'}
+        headers={'Origin':origin or core.ORIGIN,'X-NullCity':'1','Content-Type':'application/json'}
         if host: headers['Host']=host
         if cookie: headers['Cookie']=cookie
         c.request(method,'/api/'+path,json.dumps(data) if data is not None else None,headers);r=c.getresponse();body=json.loads(r.read());token=r.getheader('Set-Cookie');status=r.status;c.close();return status,body,token.split(';')[0] if token else None
@@ -60,7 +60,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status,200);self.assertEqual(cleared,'__Host-nullcity=')
         self.assertEqual(self.request('GET','me',cookie=second)[0],401)
         self.assertEqual(self.request('GET','me',cookie=first[2])[0],200)
-        with app.db() as c: c.execute('UPDATE sessions SET expires=? WHERE user_id=?',(app.now()-1,first[1]['id']))
+        with core.db() as c: c.execute('UPDATE sessions SET expires=? WHERE user_id=?',(core.now()-1,first[1]['id']))
         self.assertEqual(self.request('GET','me',cookie=first[2])[0],401)
 
     def test_stale_round_and_spectator_actions(self):
@@ -76,7 +76,7 @@ class ServerTests(unittest.TestCase):
         watching=self.request('GET',path,cookie=spectator)[1]
         self.assertIsNone(watching['eliminated']);self.assertFalse(watching['hintUsed'])
         self.assertNotIn('review',watching);self.assertNotIn('answer',watching['question'])
-        with app.db() as c: c.execute('UPDATE rooms SET deadline=? WHERE id=?',(app.now()-1,rid))
+        with core.db() as c: c.execute('UPDATE rooms SET deadline=? WHERE id=?',(core.now()-1,rid))
         self.assertEqual(self.request('POST',path+'/answer',{'round':0,'choice':0},a)[0],409)
         reconnected=self.request('GET',path,cookie=b)[1]
         self.assertEqual(reconnected['round'],1)
@@ -89,14 +89,14 @@ class ServerTests(unittest.TestCase):
         from server.recovery import BackupService
         previous=app.BACKUPS
         try:
-            app.BACKUPS=BackupService(app.DB,Path(self.tmp.name)/'scheduled')
+            app.BACKUPS=BackupService(core.DB,Path(self.tmp.name)/'scheduled')
             self.assertEqual(self.request('GET','status')[0],503)
             self.assertIsNotNone(app.BACKUPS.run_once())
             status,body,_=self.request('GET','status')
             self.assertEqual(status,200)
             self.assertEqual(body['database'],'ok')
             self.assertEqual(body['backups']['status'],'ok')
-            self.assertNotIn(str(app.DB),json.dumps(body))
+            self.assertNotIn(str(core.DB),json.dumps(body))
             for path in ['/status.html','/src/i18n.js','/src/i18n-catalog.js','/src/i18n.css','/src/status.js','/assets/signal-lost/opening-cover.png']:
                 conn=http.client.HTTPSConnection('localhost',self.port,context=self.context,timeout=10)
                 conn.request('GET',path);response=conn.getresponse()
@@ -109,7 +109,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.request('PUT','me',{'name':'Changed','bio':''},self.users[0][1],origin='https://evil.invalid')[0],403)
         lan_host = '192.168.1.100:8443'
         self.assertEqual(self.request('PUT','me',{'name':'Changed','bio':''},self.users[0][1],origin=f'https://{lan_host}',host=lan_host)[0],200)
-        with app.db() as c:
+        with core.db() as c:
             stored=c.execute('SELECT password FROM users LIMIT 1').fetchone()[0]
         self.assertNotIn('Test-only',stored)
     def test_save_isolation_and_optimistic_concurrency(self):
@@ -152,9 +152,9 @@ class ServerTests(unittest.TestCase):
         for roundno in range(5):
             view=self.request('GET',f'rooms/{rid}',cookie=self.users[0][1])[1]
             self.assertNotIn('answer',view['question']);self.assertEqual(view['round'],roundno)
-            with app.db() as c:
+            with core.db() as c:
                 deck=json.loads(c.execute('SELECT deck FROM rooms WHERE id=?',(rid,)).fetchone()[0])
-            correct=app.QUESTIONS[deck[roundno]]['answer']
+            correct=core.QUESTIONS[deck[roundno]]['answer']
             if roundno==0:
                 self.assertEqual(self.request('POST',f'rooms/{rid}/hint',{'round':roundno},self.users[0][1])[0],200)
                 self.assertEqual(self.request('POST',f'rooms/{rid}/hint',{'round':roundno},self.users[0][1])[0],409)
@@ -175,7 +175,7 @@ class ServerTests(unittest.TestCase):
         for user,cookie in self.users[:2]: self.request('POST',f'rooms/{rid}/ready',{'ready':True},cookie)
         self.request('POST',f'rooms/{rid}/start',{},self.users[0][1])
         self.assertEqual(self.request('POST',f'rooms/{rid}/answer',{'round':0,'choice':0},self.users[2][1])[0],403)
-        with app.db() as c: c.execute('UPDATE rooms SET deadline=0 WHERE id=?',(rid,))
+        with core.db() as c: c.execute('UPDATE rooms SET deadline=0 WHERE id=?',(rid,))
         view=self.request('GET',f'rooms/{rid}',cookie=self.users[2][1])[1];self.assertEqual(view['round'],1)
     def test_live_events_and_concurrent_room_capacity(self):
         c=http.client.HTTPSConnection('localhost',self.port,context=self.context,timeout=10)
@@ -206,7 +206,7 @@ class ServerTests(unittest.TestCase):
         self.request('POST',f'rooms/{rid}/ready',{'ready':True},a)
         self.assertEqual(self.request('POST',f'rooms/{rid}/start',{},b)[0],200)
         self.assertEqual(self.request('POST',f'rooms/{rid}/leave',{},a)[0],409)
-        with app.db() as db: db.execute("UPDATE rooms SET state='finished',round=5,deadline=? WHERE id=?",(app.now(),rid))
+        with core.db() as db: db.execute("UPDATE rooms SET state='finished',round=5,deadline=? WHERE id=?",(core.now(),rid))
         self.assertEqual(self.request('POST',f'rooms/{rid}/rematch',{},cookie)[0],403)
         with concurrent.futures.ThreadPoolExecutor(2) as pool: results=list(pool.map(lambda token:self.request('POST',f'rooms/{rid}/rematch',{},token),[a,b]))
         self.assertEqual([r[0] for r in results],[200,200]);self.assertEqual(results[0][1]['id'],results[1][1]['id'])
@@ -215,7 +215,7 @@ class ServerTests(unittest.TestCase):
 
     def test_matchmaking_is_idempotent_and_capacity_safe(self):
         # Use the test-only database; isolate automatic queue from earlier scenarios.
-        with app.db() as c: c.execute("UPDATE rooms SET state='cancelled' WHERE state IN ('waiting','playing')")
+        with core.db() as c: c.execute("UPDATE rooms SET state='cancelled' WHERE state IN ('waiting','playing')")
         with concurrent.futures.ThreadPoolExecutor(4) as pool: results=list(pool.map(lambda pair:self.request('POST','matchmaking',{},pair[1]),self.users))
         self.assertTrue(all(r[0]==200 for r in results));self.assertEqual(len({r[1]['id'] for r in results}),1)
         rid=results[0][1]['id'];view=self.request('GET',f'rooms/{rid}',cookie=self.users[0][1])[1]
@@ -249,10 +249,10 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(wrong_body['error'],'Неверный пароль для подтверждения удаления.')
         for bad in [None,123,[],{},'short','x'*129,'\ud800'*12]:
             self.assertEqual(self.request('DELETE','me',{'password':bad},cookie)[0],400,bad)
-        with app.RATE_LOCK: app.RATES.clear()
+        with core.RATE_LOCK: core.RATES.clear()
         self.assertEqual([self.request('DELETE','me',{'password':'Wrong-password-here!2026'},cookie)[0] for _ in range(6)],[403]*5+[429])
         self.assertEqual(self.request('DELETE','me',{'password':'Gdpr-deletion-pass-2026!'},cookie)[0],429)
-        with app.RATE_LOCK: app.RATES.clear()
+        with core.RATE_LOCK: core.RATES.clear()
 
         self.assertEqual(self.request('GET','me',cookie=cookie)[0],200)
 
@@ -263,7 +263,7 @@ class ServerTests(unittest.TestCase):
 
         self.assertEqual(self.request('GET','me',cookie=cookie)[0],401)
 
-        with app.db() as c:
+        with core.db() as c:
             self.assertIsNone(c.execute('SELECT 1 FROM users WHERE id=?',(uid,)).fetchone())
             self.assertIsNone(c.execute('SELECT 1 FROM sessions WHERE user_id=?',(uid,)).fetchone())
             self.assertIsNone(c.execute('SELECT 1 FROM saves WHERE user_id=?',(uid,)).fetchone())

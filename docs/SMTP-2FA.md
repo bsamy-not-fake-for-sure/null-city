@@ -8,7 +8,7 @@ Ce document a deux parties, écrites pour pouvoir défendre chaque choix en sout
   limites, comportement quand le SMTP est en panne, tests manuels, limites assumées et
   questions probables.
 
-Tout ce qui est écrit ici a été relu dans le code (`server/app.py`, `server/mailer.py`,
+Tout ce qui est écrit ici a été relu dans le code (`server/twofa.py`, `server/auth.py`, `server/gdpr.py`, `server/mailer.py`,
 `server/schema.sql`, `src/hub.js`, `src/menu.js`, `hub.html`, `compose.yaml`,
 `deploy/smtp-init.sh`, `deploy/entrypoint.sh`) ; en cas de désaccord, le code fait foi.
 
@@ -384,7 +384,7 @@ L'étape 2 est reconnue par la simple présence de la clé `challenge` dans le c
 Un code à 6 chiffres n'a que 10^6 valeurs : une empreinte non secrète (SHA-256 seul)
 serait cassée en une fraction de seconde si la base fuyait. Toutes les empreintes
 sont donc des **HMAC-SHA256 avec une clé qui n'est jamais dans la base**
-(`mac(kind, *parts)` dans `server/app.py` : `HMAC(clé, kind \0 part1 \0 part2 …)`).
+(`mac(kind, *parts)` dans `server/twofa.py` : `HMAC(clé, kind \0 part1 \0 part2 …)`).
 
 | Empreinte | Entrée | Colonne |
 |---|---|---|
@@ -392,7 +392,7 @@ sont donc des **HMAC-SHA256 avec une clé qui n'est jamais dans la base**
 | `mac('code', empreinte_du_jeton, code)` | code à 6 chiffres envoyé par mail | `twofa_challenges.code` |
 | `mac('rec', id_utilisateur, code_normalisé)` | code de secours | `twofa_recovery.code` |
 
-Origine de la clé (fonction `twofa_key`) :
+Origine de la clé (fonction `twofa.key`) :
 
 1. `TWOFA_SECRET`, s'il est défini : au moins 32 caractères, sinon `RuntimeError` au démarrage.
 2. Sinon le fichier `twofa.key` **à côté de la base** (`DATABASE_PATH`) :
@@ -400,7 +400,7 @@ Origine de la clé (fonction `twofa_key`) :
    en natif. Créé au premier démarrage : 32 octets aléatoires en hexadécimal, mode
    `0600`, écrits dans un fichier temporaire puis liés atomiquement (un crash ne laisse
    jamais un fichier vide à l'emplacement final). Un fichier vide, trop court ou non
-   hexadécimal fait **refuser le démarrage** (`init_db` appelle `twofa_key()` : l'erreur
+   hexadécimal fait **refuser le démarrage** (`init_db` appelle `twofa.key()` : l'erreur
    apparaît au lancement, pas à la première connexion).
 
 Points d'attention, vérifiés dans le code :
@@ -425,11 +425,11 @@ Points d'attention, vérifiés dans le code :
 
 | Garde | Portée | Valeur | Réponse en cas de dépassement |
 |---|---|---|---|
-| Durée de vie d'un challenge | challenge | 600 s (`TWOFA_TTL`) | `410` |
-| Essais par challenge | challenge | 5 (`TWOFA_ATTEMPTS`), codes à 6 chiffres **et** codes de secours | `403` aux essais 1 à 5 s'ils sont faux, puis `410` |
-| Délai entre deux mails | compte | 30 s (`TWOFA_COOLDOWN`) | `429` + `retryAfter` (ou challenge « non envoyé », §15) |
-| Mails par heure | compte | 6 par 3600 s (`TWOFA_MAILS`) ; une tentative d'envoi échouée compte aussi | `429` (ou `mailFailed` + `mailLimited`) |
-| Mauvais codes **à 6 chiffres** | compte, tous challenges confondus | 10 par 900 s (`TWOFA_TRIES`) | `429` pour tout code à 6 chiffres, même le bon ; les codes de secours restent acceptés |
+| Durée de vie d'un challenge | challenge | 600 s (`twofa.TTL`) | `410` |
+| Essais par challenge | challenge | 5 (`twofa.ATTEMPTS`), codes à 6 chiffres **et** codes de secours | `403` aux essais 1 à 5 s'ils sont faux, puis `410` |
+| Délai entre deux mails | compte | 30 s (`twofa.COOLDOWN`) | `429` + `retryAfter` (ou challenge « non envoyé », §15) |
+| Mails par heure | compte | 6 par 3600 s (`twofa.MAILS`) ; une tentative d'envoi échouée compte aussi | `429` (ou `mailFailed` + `mailLimited`) |
+| Mauvais codes **à 6 chiffres** | compte, tous challenges confondus | 10 par 900 s (`twofa.TRIES`) | `429` pour tout code à 6 chiffres, même le bon ; les codes de secours restent acceptés |
 | Débit global de l'API | IP | 300 requêtes / 60 s | `429` |
 | Inscription et connexion | IP | 10 / 300 s | `429` |
 | Mails 2FA (connexion 2FA, renvoi, setup, disable étape 1) | IP | 10 / 300 s | `429` |
@@ -446,10 +446,10 @@ Précisions :
   (`rate()`) est **en mémoire** et repart de zéro au redémarrage.
 * Une requête refusée par le verrouillage « 10 mauvais codes » ne consomme rien et ne
   prolonge pas le verrouillage (le contrôle est fait avant l'incrémentation).
-* Un code **bon** vérifié lève le délai de 30 s (`twofa_relax`) mais **conserve** le
+* Un code **bon** vérifié lève le délai de 30 s (`twofa.relax`) mais **conserve** le
   compte horaire : se connecter juste après l'activation n'attend pas 30 s, mais les
   6 mails par heure restent comptés.
-* Les purges (`twofa_purge`) suppriment les challenges expirés et les lignes de
+* Les purges (`twofa.purge`) suppriment les challenges expirés et les lignes de
   budget plus vieilles que 3600 s, au démarrage et à chaque émission de challenge.
 * Les réponses `429` des limiteurs `rate()` n'ont pas de `retryAfter` ; seuls le délai
   de 30 s et l'échec d'envoi en ont un.
@@ -495,8 +495,9 @@ toucher à `nullcity`.
 
 ## 16. Chaîne d'appels de bout en bout
 
-Légende : `hub.js` = `src/hub.js`, `menu.js` = `src/menu.js`, `app.py` = `server/app.py`.
-Toutes les routes passent par `Handler.dispatch`, qui applique le limiteur global, la
+Légende : `hub.js` = `src/hub.js`, `menu.js` = `src/menu.js`, `app.py` = `server/app.py`,
+`auth.py` = `server/auth.py`, `twofa.py` = `server/twofa.py`, `core.py` = `server/core.py`.
+Toutes les routes passent par `Handler.dispatch` (tables `PUBLIC_ROUTES` et `ROUTES` dans `app.py`), qui applique le limiteur global, la
 vérification d'`Origin`, l'en-tête `X-NullCity: 1` et le JSON (`Handler.body`).
 
 ### 16.1 Activation
@@ -505,13 +506,13 @@ vérification d'`Origin`, l'en-tête `X-NullCity: 1` et le JSON (`Handler.body`)
 |---|---|---|---|
 | 1 | `hub.html` | `#twofa-manage-form` | formulaire de mot de passe (profil) |
 | 2 | `hub.js` | `$('#twofa-manage-form').onsubmit` | `api('2fa/setup', 'POST', {password, lang})` |
-| 3 | `app.py` | `Handler.dispatch` → `Handler.user` → `Handler.api` → `Handler.twofa` (étape `setup`) | session obligatoire ; `409` si déjà actif |
-| 4 | `app.py` | `rate()`, `hash_password()` | 5 essais / 5 min ; `403` si mot de passe faux |
-| 5 | `app.py` | `twofa_issue(c, u, 'enable', lang)` | `twofa_mail_budget` (délai, budget horaire), `INSERT` dans `twofa_log` et `twofa_challenges` (empreintes `mac()`), `commit` |
-| 6 | `app.py` → `mailer.py` | `twofa_deliver` → `mailer.send` → `mailer.build` | envoi STARTTLS vérifié, message texte + HTML localisé (ru/en/es) |
+| 3 | `app.py` → `twofa.py` | `Handler.dispatch` → `Handler.user` → `find_route` → `twofa.settings` (étape `setup`) | session obligatoire ; `409` si déjà actif |
+| 4 | `core.py` | `rate()`, `verify_password()` | 5 essais / 5 min ; `403` si mot de passe faux |
+| 5 | `twofa.py` | `issue(c, u, 'enable', lang)` | `mail_budget` (délai, budget horaire), `INSERT` dans `twofa_log` et `twofa_challenges` (empreintes `mac()`), `commit` |
+| 6 | `twofa.py` → `mailer.py` | `deliver` → `mailer.send` → `mailer.build` | envoi STARTTLS vérifié, message texte + HTML localisé (ru/en/es) |
 | 7 | `hub.js` | `#twofa-confirm-form` `.onsubmit` | `api('2fa/enable', 'POST', {challenge, code})` |
-| 8 | `app.py` | `Handler.twofa` (étape `enable`) → `twofa_check('enable', …)` | verrou d'écriture, essais, budget de mauvais codes, marque le challenge `used` |
-| 9 | `app.py` | suite de `enable` | `twofa = 1`, 8 codes de secours (`secrets.choice`), suppression des autres sessions ; réponse `recoveryCodes` |
+| 8 | `twofa.py` | `settings` (étape `enable`) → `_enable` → `check('enable', …)` | verrou d'écriture, essais, budget de mauvais codes, marque le challenge `used` |
+| 9 | `twofa.py` | suite de `_enable` | `twofa = 1`, 8 codes de secours (`secrets.choice`), suppression des autres sessions ; réponse `recoveryCodes` |
 | 10 | `hub.js` | `showRecovery`, `#twofa-copy`, `#twofa-download`, `#twofa-saved` | affichage, copie, fichier `.txt` local |
 
 ### 16.2 Connexion (hub)
@@ -519,14 +520,14 @@ vérification d'`Origin`, l'en-tête `X-NullCity: 1` et le JSON (`Handler.body`)
 | # | Fichier | Fonction / élément | Rôle |
 |---|---|---|---|
 | 1 | `hub.js` | `$('#auth-form').onsubmit` | `api('login', 'POST', {…, lang})` ; si la réponse contient `challenge` → `show2fa` |
-| 2 | `app.py` | `Handler.auth` | scrypt (`hash_password` + `compare_digest`), puis `twofa_begin` (verrou) et relecture du compte |
-| 3 | `app.py` | `twofa_issue(c, u, 'login', lang, fail_open=True)` | challenge toujours renvoyé, mail envoyé si les budgets le permettent |
+| 2 | `auth.py` | `login` | scrypt (`verify_password` : `hash_password` + `compare_digest`), puis `write_lock` (verrou) et relecture du compte |
+| 3 | `twofa.py` | `issue(c, u, 'login', lang, fail_open=True)` | challenge toujours renvoyé, mail envoyé si les budgets le permettent |
 | 4 | `hub.js` | `show2fa`, `startCooldown` | affiche `#twofa-step`, `emailHint`, minuterie |
 | 5 | `hub.js` | `$('#twofa-form').onsubmit` | `api('login/2fa', 'POST', {challenge, code})` |
-| 6 | `app.py` | `Handler.login_2fa` → `twofa_check('login', …)` | vérifie code ou code de secours, consomme le challenge |
-| 7 | `app.py` | `Handler.start_session` | insère la session (hash SHA-256 du jeton) et pose le cookie `__Host-nullcity` |
+| 6 | `auth.py` → `twofa.py` | `auth.login_2fa` → `twofa.check('login', …)` | vérifie code ou code de secours, consomme le challenge |
+| 7 | `auth.py` | `start_session` | insère la session (hash SHA-256 du jeton) et pose le cookie `__Host-nullcity` |
 | 8 | `hub.js` | `signedIn(profile)` | ouvre le club |
-| — | `hub.js` | `#twofa-resend` `.onclick` → `Handler.login_2fa` → `twofa_resend` | renvoi (§11.3) |
+| — | `hub.js` | `#twofa-resend` `.onclick` → `auth.login_2fa_resend` → `twofa.resend` | renvoi (§11.3) |
 
 ### 16.3 Connexion (menu du jeu)
 
@@ -540,9 +541,9 @@ L'activation n'existe pas dans ce menu : le lien « Профиль, друзья
 ### 16.4 Désactivation
 
 `hub.js` `#twofa-manage-form.onsubmit` (mode `disable` si `me.twofa`) →
-`api('2fa/disable', {password, lang})` → `Handler.twofa` (étape 1, `twofa_issue(…, 'disable',
+`api('2fa/disable', {password, lang})` → `twofa.settings` (étape 1, `issue(…, 'disable',
 fail_open=True)`) → `#twofa-confirm-form.onsubmit` →
-`api('2fa/disable', {password, challenge, code})` → `twofa_check('disable', …)` →
+`api('2fa/disable', {password, challenge, code})` → `check('disable', …)` →
 `UPDATE users SET twofa = 0`, suppression de `twofa_recovery` et de `twofa_challenges`.
 
 ## 17. Tables
@@ -598,7 +599,7 @@ de la rédaction (voir `docs/VERIFICATION.md`).
 
 ## 19. Tests automatiques
 
-* `tests/test_twofa.py` : 49 tests (`npm run test:server`) : cycle complet, rejeu,
+* `tests/test_twofa.py` : 53 tests (`npm run test:server`) : cycle complet, rejeu,
   concurrence (une seule session sur 6 requêtes simultanées), plafond d'essais,
   verrouillage par compte, codes de secours à usage unique, SMTP en panne, budgets,
   clé (création atomique, fichier invalide), migration d'une base existante, et le
