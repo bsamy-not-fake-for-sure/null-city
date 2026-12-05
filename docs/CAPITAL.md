@@ -1,26 +1,37 @@
-# Столица — версия 0.9
+# The Capital — version 0.9
 
-Кнопка «Столица» открывает карту четырёх округов. Общая столица теперь является отдельной проходимой картой: три кольцевых бульвара, радиальные дороги, парк в юго-западном секторе и NEXUS в центре. Кнопка «Выйти на кольцевой проспект» доступна с начала игры. Терминалы на южном проспекте ведут в подробные карты округов; доступ проверяется по прогрессу. Это общий город с переходами в локации, а не бесшовное объединение всех карт. План в меню рисуется из настоящих тайлов общей столицы.
+The “Capital City” button opens a map of the four districts. The shared capital is now a separate, explorable map featuring three concentric ring boulevards, radial roads, a park in the southwestern sector, and NEXUS at the center. The “Exit to Ring Boulevard” button is available from the beginning of the game. Terminals on the southern boulevard lead to detailed district maps, with access determined by progression. This is a shared city with transitions between locations, not a seamless integration of all maps. The menu map is rendered using the actual tiles of the shared capital.
 
-- Дождевой квартал: существующие 11 дел, две главы и пять интерьеров.
-- Сады связи: открываются после первой главы. Операция «Корни доверия»: проверка сертификата по независимому источнику, восстановление связи, 220 XP.
-- Округ наблюдения: открывается после Садов и второй главы. Сохранение журналов, проверка личности REGENT, отзыв опасного токена и проверка доступности сервисов, 280 XP.
-- Цитадель NEXUS: открывается после Округа наблюдения. Финал из шести действий: границы операции, снимок, изоляция REGENT, проверка копии, восстановление жителей, отчёт. 500 XP.
+Rain District: The existing 11 tasks, two chapters, and five interiors.
 
-G прокладывает маршрут к терминалу. Вблизи терминала E или повторное G открывает операцию. `help` показывает команды. Все команды выполняются внутри учебной модели; сетевых атак и системной оболочки здесь нет.
+Connection Gardens: Unlocked after the first chapter. Operation “Roots of Trust”: verify a certificate against an independent source, restore connectivity, and earn 220 XP.
 
-Прогресс отдельных шагов, завершённые округа и текущий округ сохраняются. Повторная сдача не начисляет XP. Старые сохранения получают пустой прогресс столицы без сброса внешности и двух исходных глав. В открытые округа можно возвращаться.
+Surveillance District: Unlocked after the Gardens and the second chapter. Preserve logs, verify REGENT's identity, revoke a dangerous token, and check service availability. Reward: 280 XP.
 
-Новые центральные площади имеют проходы, переходы, общественное здание и озеленённые участки. Сохранён небольшой масштаб персонажей; доработана форма крон. Панель задания уменьшена, уведомления перенесены к нижнему краю.
+NEXUS Citadel: Unlocked after the Surveillance District. A six-step finale: define operational boundaries, capture a snapshot, isolate REGENT, verify the copy, restore residents, and submit a report. Reward: 500 XP.
 
-## Проверка
+G plots a route to the terminal. When near a terminal, pressing E or pressing G again opens the operation. help displays the available commands. All commands are executed within the training simulation; no network attacks or system shell are involved.
 
-`npm test` проверяет порядок открытия округов, ошибочные команды, все три операции, однократные награды, восстановление частичного прогресса и проходы от точки прибытия до терминалов. Проверка синтаксиса: `npm run check`. Сборка: `npm run build`.
+Progress for individual steps, completed districts, and the current district is saved. Replaying a completed operation does not award XP again. Existing save files receive empty capital progression data without resetting character appearance or the two original chapters. Previously unlocked districts remain accessible for revisits.
 
-При первоначальном просмотре Садов найден и исправлен сбой отрисовки станции без номера. Повторное полное прохождение через браузер не подтверждено: доступ к тестовой вкладке был остановлен политикой браузера. Автоматические проверки не заменяют эту ручную проверку.
+New central plazas feature walkways, connecting passages, a public building, and landscaped areas. The smaller character scale has been preserved, and tree canopy shapes have been refined. The quest panel has been reduced in size, and notifications have been moved to the bottom edge of the screen.
 
-Это первая законченная цепочка столицы с тремя короткими операциями. Она не является полным курсом OSCP, Security+ или Network+.
+## Verification
 
-Дополнительная проверка: обход каждого кольца по 72 точкам и достижимость всех четырёх терминалов с учётом коллизий игрока.
+__npm test__ checks district unlock order, invalid commands, all three operations, one-time rewards, partial progress restoration, and accessible paths from the arrival point to the terminals.
 
-Проверка кольцевой карты в браузере: план показан, вход в общий город и возврат через внешний терминал в Дождевой квартал подтверждены интерфейсом. Ошибок JavaScript после перехода не зарегистрировано. Снимок: `capital-rings.png`. Все 8 тестовых файлов и сборка проходят.
+Syntax check: __npm run check__
+
+Build: __npm run build__
+
+During the initial inspection of the Gardens, a rendering issue involving a station without a number was discovered and fixed. A second complete browser playthrough has not been confirmed: access to the test tab was blocked by browser policy. Automated checks do not replace this manual verification.
+
+This is the first completed Capital City progression chain, consisting of three short operations. It is not a complete OSCP, Security+, or Network+ course.
+
+Additional verification: Each ring was traversed using 72 points, and the reachability of all four terminals was checked while accounting for player collisions.
+
+Browser verification of the ring map: The map was displayed, entry into the shared city and return to the Rain District through the outer terminal were confirmed through the interface. No JavaScript errors were reported after the transition.
+
+Screenshot: __capital-rings.png__
+
+All 8 test files pass, and the build completes successfully.
