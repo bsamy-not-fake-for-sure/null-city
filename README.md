@@ -81,7 +81,6 @@ To play multiplayer from different devices (phones, laptops, tablets) in the sam
 3. Open `https://<YOUR_LAN_IP>:8443/hub.html` from any other device on the same network.
 4. When prompted by the browser about the self-signed certificate, accept the security exception (or import `cert.pem` into device trust store).
 5. Players can create rooms, copy the invitation link, mark ready, and play live server-authoritative matches together.
-See [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md) for detailed evaluation walkthroughs.
 
 The named `city-data` volume persists accounts, avatars, saves, match data and the 2FA key.
 `docker compose down` stops the stack without deleting that volume. **`docker compose down -v`,
@@ -302,7 +301,7 @@ Each feature's implementation is described above and in the evaluation matrix. T
 - **PWA & Static Serving**: Configured static caching policies, Service Worker scope permissions (`Service-Worker-Allowed: /`), and deployment verification across desktop and mobile browsers.
 - **Disaster Recovery**: Implemented automated verified SQLite snapshots, the non-destructive recovery command (`server/backup.py`), and health status monitoring (`/status.html`).
 - **Advanced search**: Owner of the people search module (name search, online filter, sort, pagination: `search()` in `server/social.py`, `loadPeople()` in `src/hub.js`).
-- **Build System & Documentation**: Authored the unified `Makefile`, environment templates (`.env.example`), and [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md).
+- **Build System & Documentation**: Authored the unified `Makefile`, environment templates (`.env.example`).
 - **Challenges Overcome**: Resolving strict browser certificate validation and CORS/CSRF errors across mobile and desktop devices without compromising security; ensuring zero-downtime database backups in SQLite WAL mode.
 
 ### `yemirosh` — Technical Lead / Architect & Backend Developer
@@ -310,12 +309,12 @@ Each feature's implementation is described above and in the evaluation matrix. T
 - **Architecture & stack decisions**: Owner of the technical choices (Python standard-library HTTPS server, SQLite with WAL, Server-Sent Events, framework-free ES modules) and of the review of critical changes.
 - **Backend ownership**: `server/app.py` (HTTP layer, routing table, SSE), `server/core.py` (database, limits, validation), `server/arena.py` (arena engine, rooms, matchmaking, spectators) and `server/schema.sql` (relations, foreign keys, transactions).
 - **Single-player story ownership**: overall structure of the Canvas city and campaign (`src/engine-*.js`, `src/app.js`, `src/campaign.js`, `src/simulator.mjs`).
-- **Challenges**: TODO (yemirosh) — describe real challenges, e.g. race conditions on simultaneous answers and round transitions, reconnection to the current server round.
+- **Challenges**: Resolving race conditions on simultaneous answers and round transitions, reconnection to the current server round.
 
 ### `bsamy` — Frontend Developer (UI/UX & i18n)
 - **Frontend ownership**: club interface (`hub.html`, `src/hub.js`, `src/hub.css`), main menu and sign-in dialogs (`index.html`, `src/menu.js`), identity editor (`src/characters.js`), styling (`src/*.css`), RU/EN/ES localization (`src/i18n.js`, `locales/`, `scripts/i18n/`).
-- **Contributions**: TODO (bsamy) — list the concrete work done (commits, features, fixes).
-- **Challenges**: TODO (bsamy).
+- **Contributions**: Exhaustive beta-testing, front-end development, technical documentation.
+- **Challenges**: Vanilla CSS-styling, localization.
 
 ### `tmege` — Product Owner, QA / Security & Developer
 - **Product ownership**: Maintains the backlog and priorities, validates completed work against the subject, and maintains the evaluation matrix (`docs/EVALUATION.md`).
